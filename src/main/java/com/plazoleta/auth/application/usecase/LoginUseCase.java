@@ -5,7 +5,7 @@ import com.plazoleta.auth.application.response.LoginResponse;
 import com.plazoleta.auth.domain.api.LoginServicePort;
 import com.plazoleta.auth.domain.exception.AuthErrorCode;
 import com.plazoleta.auth.domain.model.AuthUser;
-import com.plazoleta.auth.domain.spi.AuthUserPersistencePort;
+import com.plazoleta.auth.domain.spi.AuthUserQueryPort;
 import com.plazoleta.auth.domain.spi.PasswordEncryptionPort;
 import com.plazoleta.auth.domain.spi.TokenGenerationPort;
 import com.plazoleta.common.exception.UnauthorizedException;
@@ -15,23 +15,23 @@ import com.plazoleta.common.exception.UnauthorizedException;
  */
 public class LoginUseCase implements LoginServicePort {
 
-    private final AuthUserPersistencePort authUserPersistencePort;
+    private final AuthUserQueryPort authUserQueryPort;
     private final PasswordEncryptionPort passwordEncryptionPort;
     private final TokenGenerationPort tokenGenerationPort;
 
     public LoginUseCase(
-            final AuthUserPersistencePort authUserPersistencePort,
+            final AuthUserQueryPort authUserQueryPort,
             final PasswordEncryptionPort passwordEncryptionPort,
             final TokenGenerationPort tokenGenerationPort
     ) {
-        this.authUserPersistencePort = authUserPersistencePort;
+        this.authUserQueryPort = authUserQueryPort;
         this.passwordEncryptionPort = passwordEncryptionPort;
         this.tokenGenerationPort = tokenGenerationPort;
     }
 
     @Override
     public LoginResponse login(final LoginCommand command) {
-        AuthUser authUser = authUserPersistencePort.findByEmail(command.email())
+        AuthUser authUser = authUserQueryPort.findByEmail(command.email())
                 .orElseThrow(() -> new UnauthorizedException(AuthErrorCode.INVALID_CREDENTIALS));
 
         authUser.ensureActive();

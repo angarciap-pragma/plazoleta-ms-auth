@@ -19,6 +19,7 @@ Este repositorio implementa autenticacion y emision de JWT para el reto plazolet
 - OpenAPI obligatorio.
 - Entregar cURL de cada endpoint implementado.
 - Mantener el proyecto limpio de hallazgos de SonarLint antes de cerrar cada paso.
+- Mientras no exista SonarQube o SonarCloud configurado, validar calidad con criterio equivalente a SonarLint mediante build, test, cobertura y revisión estática local.
 
 ## Reglas de arquitectura
 - Arquitectura hexagonal.

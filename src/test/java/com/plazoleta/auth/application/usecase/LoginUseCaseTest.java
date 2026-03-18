@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 import com.plazoleta.auth.application.command.LoginCommand;
 import com.plazoleta.auth.application.response.LoginResponse;
 import com.plazoleta.auth.domain.model.AuthUser;
-import com.plazoleta.auth.domain.spi.AuthUserPersistencePort;
+import com.plazoleta.auth.domain.spi.AuthUserQueryPort;
 import com.plazoleta.auth.domain.spi.PasswordEncryptionPort;
 import com.plazoleta.auth.domain.spi.TokenGenerationPort;
 import com.plazoleta.common.exception.ForbiddenException;
@@ -20,12 +20,12 @@ import org.mockito.Mockito;
 
 class LoginUseCaseTest {
 
-    private final AuthUserPersistencePort authUserPersistencePort = Mockito.mock(AuthUserPersistencePort.class);
+    private final AuthUserQueryPort authUserQueryPort = Mockito.mock(AuthUserQueryPort.class);
     private final PasswordEncryptionPort passwordEncryptionPort = Mockito.mock(PasswordEncryptionPort.class);
     private final TokenGenerationPort tokenGenerationPort = Mockito.mock(TokenGenerationPort.class);
 
     private final LoginUseCase loginUseCase =
-            new LoginUseCase(authUserPersistencePort, passwordEncryptionPort, tokenGenerationPort);
+            new LoginUseCase(authUserQueryPort, passwordEncryptionPort, tokenGenerationPort);
 
     @Test
     @DisplayName("should authenticate user and generate token")
@@ -40,7 +40,7 @@ class LoginUseCaseTest {
                 .role("ADMIN")
                 .build();
 
-        when(authUserPersistencePort.findByEmail("admin@plazoleta.com")).thenReturn(Optional.of(authUser));
+        when(authUserQueryPort.findByEmail("admin@plazoleta.com")).thenReturn(Optional.of(authUser));
         when(passwordEncryptionPort.matches("Admin123*", "hashed")).thenReturn(true);
         when(tokenGenerationPort.generateToken(authUser)).thenReturn(expectedResponse);
 
@@ -52,7 +52,7 @@ class LoginUseCaseTest {
     @Test
     @DisplayName("should fail when user is not found")
     void shouldFailWhenUserIsNotFound() {
-        when(authUserPersistencePort.findByEmail("missing@plazoleta.com")).thenReturn(Optional.empty());
+        when(authUserQueryPort.findByEmail("missing@plazoleta.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> loginUseCase.login(new LoginCommand("missing@plazoleta.com", "secret")))
                 .isInstanceOf(UnauthorizedException.class);
@@ -63,7 +63,7 @@ class LoginUseCaseTest {
     void shouldFailWhenPasswordDoesNotMatch() {
         AuthUser authUser = buildUser(true);
 
-        when(authUserPersistencePort.findByEmail("admin@plazoleta.com")).thenReturn(Optional.of(authUser));
+        when(authUserQueryPort.findByEmail("admin@plazoleta.com")).thenReturn(Optional.of(authUser));
         when(passwordEncryptionPort.matches("bad-password", "hashed")).thenReturn(false);
 
         assertThatThrownBy(() -> loginUseCase.login(new LoginCommand("admin@plazoleta.com", "bad-password")))
@@ -73,7 +73,7 @@ class LoginUseCaseTest {
     @Test
     @DisplayName("should fail when user is inactive")
     void shouldFailWhenUserIsInactive() {
-        when(authUserPersistencePort.findByEmail("admin@plazoleta.com")).thenReturn(Optional.of(buildUser(false)));
+        when(authUserQueryPort.findByEmail("admin@plazoleta.com")).thenReturn(Optional.of(buildUser(false)));
 
         assertThatThrownBy(() -> loginUseCase.login(new LoginCommand("admin@plazoleta.com", "Admin123*")))
                 .isInstanceOf(ForbiddenException.class);

@@ -2,7 +2,7 @@ package com.plazoleta.auth.infrastructure.config;
 
 import com.plazoleta.auth.application.usecase.LoginUseCase;
 import com.plazoleta.auth.domain.api.LoginServicePort;
-import com.plazoleta.auth.domain.spi.AuthUserPersistencePort;
+import com.plazoleta.auth.domain.spi.AuthUserQueryPort;
 import com.plazoleta.auth.domain.spi.PasswordEncryptionPort;
 import com.plazoleta.auth.domain.spi.TokenGenerationPort;
 import com.plazoleta.auth.infrastructure.security.AuthTokenProperties;
@@ -20,17 +20,17 @@ import org.springframework.context.annotation.Import;
 @Import(GlobalExceptionHandler.class)
 @EnableConfigurationProperties({
         AuthTokenProperties.class,
-        AuthBootstrapProperties.class
+        UserServiceClientProperties.class
 })
 public class UseCaseConfig {
 
     @Bean
     public LoginServicePort loginServicePort(
-            final AuthUserPersistencePort authUserPersistencePort,
+            final AuthUserQueryPort authUserQueryPort,
             final PasswordEncryptionPort passwordEncryptionPort,
             final TokenGenerationPort tokenGenerationPort
     ) {
-        return new LoginUseCase(authUserPersistencePort, passwordEncryptionPort, tokenGenerationPort);
+        return new LoginUseCase(authUserQueryPort, passwordEncryptionPort, tokenGenerationPort);
     }
 
     @Bean

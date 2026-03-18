@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.plazoleta.auth.domain.model.AuthUser;
+import com.plazoleta.auth.domain.spi.AuthUserQueryPort;
+import com.plazoleta.auth.domain.spi.PasswordEncryptionPort;
 import com.plazoleta.auth.infrastructure.entrypoints.rest.dto.request.LoginRequestDto;
 import com.plazoleta.auth.infrastructure.entrypoints.rest.dto.response.LoginResponseDto;
 import java.net.URI;
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest(
@@ -24,22 +28,34 @@ import org.springframework.test.context.TestPropertySource;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
 )
 @TestPropertySource(properties = {
-        "auth.bootstrap.users[0].user-id=15",
-        "auth.bootstrap.users[0].email=admin@plazoleta.com",
-        "auth.bootstrap.users[0].password=Admin123*",
-        "auth.bootstrap.users[0].role=ADMIN",
-        "auth.bootstrap.users[0].active=true"
+        "auth.jwt.issuer=plazoleta-auth-test"
 })
 class AuthControllerTest {
 
     @LocalServerPort
     private int port;
 
+    @MockitoBean
+    private AuthUserQueryPort authUserQueryPort;
+
+    @MockitoBean
+    private PasswordEncryptionPort passwordEncryptionPort;
+
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @Test
     @DisplayName("should login successfully")
     void shouldLoginSuccessfully() throws Exception {
+        org.mockito.Mockito.when(authUserQueryPort.findByEmail("admin@plazoleta.com")).thenReturn(java.util.Optional.of(
+                AuthUser.builder()
+                        .userId(15L)
+                        .email("admin@plazoleta.com")
+                        .passwordHash("encoded")
+                        .role("ADMIN")
+                        .active(true)
+                        .build()
+        ));
+        org.mockito.Mockito.when(passwordEncryptionPort.matches("Admin123*", "encoded")).thenReturn(true);
         HttpResponse<String> response = sendLoginRequest(new LoginRequestDto("admin@plazoleta.com", "Admin123*"));
         LoginResponseDto body = objectMapper.readValue(response.body(), LoginResponseDto.class);
 
@@ -53,6 +69,16 @@ class AuthControllerTest {
     @Test
     @DisplayName("should reject invalid credentials")
     void shouldRejectInvalidCredentials() throws Exception {
+        org.mockito.Mockito.when(authUserQueryPort.findByEmail("admin@plazoleta.com")).thenReturn(java.util.Optional.of(
+                AuthUser.builder()
+                        .userId(15L)
+                        .email("admin@plazoleta.com")
+                        .passwordHash("encoded")
+                        .role("ADMIN")
+                        .active(true)
+                        .build()
+        ));
+        org.mockito.Mockito.when(passwordEncryptionPort.matches("Wrong123*", "encoded")).thenReturn(false);
         HttpResponse<String> response = sendLoginRequest(new LoginRequestDto("admin@plazoleta.com", "Wrong123*"));
         Map<String, Object> body = objectMapper.readValue(response.body(), new TypeReference<>() {
         });
